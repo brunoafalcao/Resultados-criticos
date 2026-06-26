@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notificação de Resultado Crítico Radiológico</title>
+<style>
+  :root {
+    --blue-50: #E6F1FB; --blue-100: #B5D4F4; --blue-600: #185FA5; --blue-800: #0C447C; --blue-900: #042C53;
+    --red-50: #FCEBEB; --red-100: #F7C1C1; --red-400: #E24B4A; --red-600: #A32D2D; --red-800: #791F1F;
+    --amber-50: #FAEEDA; --amber-100: #FAC775; --amber-400: #BA7517; --amber-600: #854F0B; --amber-800: #633806;
+    --teal-50: #E1F5EE; --teal-100: #9FE1CB; --teal-400: #1D9E75; --teal-600: #0F6E56; --teal-800: #085041;
+    --gray-50: #F1EFE8; --gray-100: #D3D1C7; --gray-200: #B4B2A9; --gray-600: #5F5E5A; --gray-800: #444441;
+    --green-50: #EAF3DE; --green-400: #639922; --green-600: #3B6D11; --green-800: #27500A;
+    --radius: 8px; --radius-lg: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f4f8;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  .header {
+    background: var(--blue-800);
+    color: white;
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .header-icon {
+    width: 44px; height: 44px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .header-text h1 { font-size: 18px; font-weight: 600; letter-spacing: 0.01em; }
+  .header-text p { font-size: 13px; opacity: 0.75; margin-top: 2px; }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+
+  .section {
+    background: white;
+    border-radius: var(--radius-lg);
+    border: 1px solid #e2e8f0;
+    margin-bottom: 1.25rem;
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 0.9rem 1.25rem;
+    display: flex; align-items: center; gap: 0.6rem;
+    border-bottom: 1px solid #f0f4f8;
+  }
+  .step-badge {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; flex-shrink: 0;
+    background: var(--blue-800); color: white;
+  }
+  .section-header h2 { font-size: 14px; font-weight: 600; color: #1e293b; }
+  .section-body { padding: 1.25rem; }
+
+  .field-group { margin-bottom: 1.1rem; }
+  .field-group:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  label .req { color: var(--red-400); margin-left: 2px; }
+
+  input[type="text"], input[type="time"], input[type="date"], select, textarea {
+    width: 100%; padding: 9px 12px;
+    border: 1px solid #cbd5e1; border-radius: var(--radius);
+    font-size: 14px; color: #1e293b;
+    background: white;
+    transition: border-color 0.15s;
+    appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--blue-600);
+    box-shadow: 0 0 0 3px rgba(24, 95, 165, 0.1);
+  }
+  textarea { resize: vertical; min-height: 80px; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+
+  .nivel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+  .nivel-card {
+    border: 1.5px solid #e2e8f0; border-radius: var(--radius-lg);
+    padding: 0.875rem 1rem; cursor: pointer;
+    transition: all 0.15s; position: relative;
+  }
+  .nivel-card:hover { border-color: #94a3b8; }
+  .nivel-card input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+  .nivel-card.selected-1 { border-color: var(--red-400); background: var(--red-50); }
+  .nivel-card.selected-2 { border-color: var(--amber-400); background: var(--amber-50); }
+  .nivel-card.selected-3 { border-color: var(--teal-400); background: var(--teal-50); }
+
+  .nivel-tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 4px; margin-bottom: 6px;
+  }
+  .tag-1 { background: var(--red-100); color: var(--red-800); }
+  .tag-2 { background: var(--amber-100); color: var(--amber-800); }
+  .tag-3 { background: var(--teal-100); color: var(--teal-800); }
+
+  .nivel-name { font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 2px; }
+  .nivel-time { font-size: 12px; color: var(--gray-600); }
+
+  .achado-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .achado-option {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: var(--radius);
+    cursor: pointer; transition: all 0.12s; font-size: 13px; color: #1e293b;
+  }
+  .achado-option:hover { background: var(--blue-50); border-color: var(--blue-100); }
+  .achado-option input { accent-color: var(--blue-600); width: 14px; height: 14px; flex-shrink: 0; }
+  .achado-option.checked { background: var(--blue-50); border-color: var(--blue-600); color: var(--blue-800); font-weight: 500; }
+
+  .receptor-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .receptor-card {
+    border: 1.5px solid #e2e8f0; border-radius: var(--radius);
+    padding: 0.75rem; cursor: pointer; text-align: center;
+    transition: all 0.15s;
+  }
+  .receptor-card:hover { border-color: #94a3b8; }
+  .receptor-card input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+  .receptor-card.selected { border-color: var(--blue-600); background: var(--blue-50); }
+  .receptor-card .r-icon { font-size: 24px; margin-bottom: 4px; }
+  .receptor-card .r-label { font-size: 12px; font-weight: 600; color: #1e293b; line-height: 1.3; }
+
+  .readback-box {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border-radius: var(--radius);
+    border: 1.5px solid #e2e8f0; cursor: pointer; transition: all 0.15s;
+    margin-bottom: 0;
+  }
+  .readback-box:hover { border-color: #94a3b8; }
+  .readback-box.checked { border-color: var(--green-400); background: var(--green-50); }
+  .readback-box input { accent-color: var(--green-400); width: 18px; height: 18px; flex-shrink: 0; }
+  .readback-box .rb-text { font-size: 14px; font-weight: 500; color: #1e293b; }
+  .readback-box .rb-sub { font-size: 12px; color: var(--gray-600); }
+
+  .tentativas-row {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 0.75rem;
+  }
+  .tent-btn {
+    padding: 6px 14px; border-radius: var(--radius); border: 1px solid #e2e8f0;
+    background: white; cursor: pointer; font-size: 13px; color: #1e293b;
+    transition: all 0.12s;
+  }
+  .tent-btn:hover { background: var(--gray-50); }
+  .tent-btn.active { background: var(--amber-50); border-color: var(--amber-400); color: var(--amber-800); font-weight: 600; }
+
+  .docs-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .doc-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 12px; border: 1px solid #e2e8f0; border-radius: var(--radius);
+    cursor: pointer; font-size: 13px; color: #1e293b; transition: all 0.12s;
+  }
+  .doc-item:hover { background: var(--teal-50); border-color: var(--teal-100); }
+  .doc-item input { accent-color: var(--teal-600); width: 14px; height: 14px; flex-shrink: 0; }
+  .doc-item.checked { background: var(--teal-50); border-color: var(--teal-600); color: var(--teal-800); font-weight: 500; }
+
+  .submit-section { padding: 1.25rem; }
+  .btn-submit {
+    width: 100%; padding: 14px;
+    background: var(--blue-800); color: white;
+    border: none; border-radius: var(--radius-lg);
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    letter-spacing: 0.02em; transition: background 0.15s;
+  }
+  .btn-submit:hover { background: var(--blue-900); }
+  .btn-submit:active { transform: scale(0.99); }
+
+  .alert-bar {
+    display: none; align-items: center; gap: 10px;
+    padding: 12px 16px; border-radius: var(--radius);
+    margin-bottom: 1rem; font-size: 13px; font-weight: 500;
+  }
+  .alert-bar.show { display: flex; }
+  .alert-red { background: var(--red-50); color: var(--red-800); border: 1px solid var(--red-100); }
+  .alert-green { background: var(--green-50); color: var(--green-800); border: 1px solid #c0dd97; }
+
+  .timestamp-auto {
+    font-size: 11px; color: var(--gray-200); margin-top: 4px;
+  }
+
+  .divider { height: 1px; background: #f0f4f8; margin: 1rem 0; }
+
+  .progress-bar {
+    height: 3px; background: #e2e8f0;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .progress-fill {
+    height: 100%; background: var(--blue-600);
+    transition: width 0.3s ease; width: 0%;
+  }
+
+  .nota { font-size: 12px; color: var(--gray-600); margin-top: 6px; font-style: italic; }
+
+  .success-screen {
+    display: none; text-align: center;
+    background: white; border-radius: var(--radius-lg); padding: 3rem 2rem;
+    border: 1px solid #e2e8f0;
+  }
+  .success-screen.show { display: block; }
+  .success-icon { font-size: 52px; margin-bottom: 1rem; }
+  .success-screen h2 { font-size: 20px; font-weight: 600; color: #1e293b; margin-bottom: 0.5rem; }
+  .success-screen p { font-size: 14px; color: var(--gray-600); margin-bottom: 1.5rem; }
+  .success-info {
+    background: var(--blue-50); border-radius: var(--radius);
+    padding: 1rem 1.25rem; text-align: left; font-size: 13px;
+    color: var(--blue-800); line-height: 1.7; margin-bottom: 1.5rem;
+  }
+  .btn-novo {
+    padding: 10px 28px; border-radius: var(--radius-lg);
+    background: var(--blue-800); color: white; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+
+  @media (max-width: 600px) {
+    .row-2, .row-3 { grid-template-columns: 1fr; }
+    .nivel-grid { grid-template-columns: 1fr; }
+    .receptor-grid { grid-template-columns: repeat(2, 1fr); }
+    .achado-grid { grid-template-columns: 1fr; }
+    .docs-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="header">
+  <div class="header-icon">🔔</div>
+  <div class="header-text">
+    <h1>Notificação de Resultado Crítico Radiológico</h1>
+    <p>Protocolo interno · Serviço de Radiologia</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <div id="mainForm">
+
+    <!-- ETAPA 1 — Identificação do Exame -->
+    <div class="section">
+      <div class="section-header">
+        <div class="step-badge">1</div>
+        <h2>Identificação do Exame e Radiologista</h2>
+      </div>
+      <div class="section-body">
+        <div class="row-2">
+          <div class="field-group">
+            <label>Data<span class="req">*</span></label>
+            <input type="date" id="dataExame" required>
+          </div>
+          <div class="field-group">
+            <label>Hora do achado<span class="req">*</span></label>
+            <input type="time" id="horaAchado" required>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Nome do radiologista<span class="req">*</span></label>
+          <input type="text" id="nomeRadiologista" placeholder="Dr(a). Nome Completo" required>
+        </div>
+        <div class="row-2">
+          <div class="field-group">
+            <label>Número do exame / Accession<span class="req">*</span></label>
+            <input type="text" id="numExame" placeholder="Ex.: RX-2024-00123" required>
+          </div>
+          <div class="field-group">
+            <label>Nome do paciente<span class="req">*</span></label>
+            <input type="text" id="nomePaciente" placeholder="Nome completo" required>
+          </div>
+        </div>
+        <div class="row-3">
+          <div class="field-group">
+            <label>Modalidade<span class="req">*</span></label>
+            <select id="modalidade" required>
+              <option value="">Selecionar</option>
+              <option>Radiografia (RX)</option>
+              <option>Tomografia (TC)</option>
+              <option>Ressonância (RM)</option>
+              <option>Ultrassonografia (US)</option>
+              <option>Medicina Nuclear / PET</option>
+              <option>Angiografia</option>
+              <option>Mamografia</option>
+              <option>Densitometria (DXA)</option>
+              <option>Outra</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Região anatômica<span class="req">*</span></label>
+            <select id="regiao" required>
+              <option value="">Selecionar</option>
+              <option>Crânio / Encéfalo</option>
+              <option>Coluna cervical</option>
+              <option>Coluna torácica</option>
+              <option>Coluna lombar</option>
+              <option>Tórax</option>
+              <option>Abdome</option>
+              <option>Pelve</option>
+              <option>Extremidades</option>
+              <option>Corpo inteiro</option>
+              <option>Outra</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Local / Unidade</label>
+            <select id="unidade">
+              <option value="">Selecionar</option>
+              <option>Medtech</option>
+              <option>Hospital da Mulher do Pará</option>
+              <option>Hospital Unimed Prime</option>
+              <option>Outra</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ETAPA 2 — Nível de Urgência -->
+    <div class="section">
+      <div class="section-header">
+        <div class="step-badge">2</div>
+        <h2>Classificação pela Matriz de Urgência</h2>
+      </div>
+      <div class="section-body">
+        <div class="field-group">
+          <label>Nível de urgência<span class="req">*</span></label>
+          <div class="nivel-grid">
+            <label class="nivel-card" id="card-nivel-1" onclick="selectNivel(1)">
+              <input type="radio" name="nivel" value="1">
+              <span class="nivel-tag tag-1">Nível 1</span>
+              <div class="nivel-name">Emergência</div>
+              <div class="nivel-time">⏱ Até 30 minutos</div>
+            </label>
+            <label class="nivel-card" id="card-nivel-2" onclick="selectNivel(2)">
+              <input type="radio" name="nivel" value="2">
+              <span class="nivel-tag tag-2">Nível 2</span>
+              <div class="nivel-name">Urgente</div>
+              <div class="nivel-time">⏱ Até 1 hora</div>
+            </label>
+            <label class="nivel-card" id="card-nivel-3" onclick="selectNivel(3)">
+              <input type="radio" name="nivel" value="3">
+              <span class="nivel-tag tag-3">Nível 3</span>
+              <div class="nivel-name">Significativo</div>
+              <div class="nivel-time">📋 No laudo</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group" id="achados-container" style="display:none">
+          <label>Achado crítico identificado<span class="req">*</span></label>
+          <div class="achado-grid" id="achadoGrid"></div>
+          <p class="nota">Selecione o achado principal. Detalhes adicionais no campo abaixo.</p>
+        </div>
+
+        <div class="field-group">
+          <label>Descrição do achado (livre)</label>
+          <textarea id="descricaoAchado" placeholder="Descreva o achado crítico de forma objetiva..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- ETAPA 3 — Comunicação -->
+    <div class="section">
+      <div class="section-header">
+        <div class="step-badge">3</div>
+        <h2>Comunicação ao Responsável pelo Paciente</h2>
+      </div>
+      <div class="section-body">
+        <div class="field-group">
+          <label>Receptor do resultado crítico<span class="req">*</span></label>
+          <div class="receptor-grid">
+            <label class="receptor-card" onclick="selectReceptor(this)">
+              <input type="radio" name="receptor" value="Médico Assistente">
+              <div class="r-icon">👨‍⚕️</div>
+              <div class="r-label">Médico Assistente</div>
+            </label>
+            <label class="receptor-card" onclick="selectReceptor(this)">
+              <input type="radio" name="receptor" value="Plantonista">
+              <div class="r-icon">🏥</div>
+              <div class="r-label">Plantonista</div>
+            </label>
+            <label class="receptor-card" onclick="selectReceptor(this)">
+              <input type="radio" name="receptor" value="Enfermagem">
+              <div class="r-icon">👩‍⚕️</div>
+              <div class="r-label">Enfermagem</div>
+            </label>
+            <label class="receptor-card" onclick="selectReceptor(this)">
+              <input type="radio" name="receptor" value="Coordenador">
+              <div class="r-icon">📋</div>
+              <div class="r-label">Coordenador / Líder</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field-group">
+            <label>Nome do receptor<span class="req">*</span></label>
+            <input type="text" id="nomeReceptor" placeholder="Nome e cargo" required>
+          </div>
+          <div class="field-group">
+            <label>Horário da comunicação<span class="req">*</span></label>
+            <input type="time" id="horaComunicacao" required>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Meio de comunicação utilizado</label>
+          <div class="achado-grid">
+            <label class="achado-option" onclick="toggleCheck(this)">
+              <input type="checkbox" value="Telefone direto"> Telefone direto
+            </label>
+            <label class="achado-option" onclick="toggleCheck(this)">
+              <input type="checkbox" value="Ramal interno"> Ramal interno
+            </label>
+            <label class="achado-option" onclick="toggleCheck(this)">
+              <input type="checkbox" value="Celular institucional"> Celular institucional
+            </label>
+            <label class="achado-option" onclick="toggleCheck(this)">
+              <input type="checkbox" value="Presencialmente"> Presencialmente
+            </label>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field-group">
+          <label>Read Back realizado?<span class="req">*</span></label>
+          <label class="readback-box" onclick="toggleReadBack(this)">
+            <input type="checkbox" id="readBack">
+            <div>
+              <div class="rb-text">✔ Sim — receptor repetiu o resultado em voz alta e confirmei o entendimento correto</div>
+              <div class="rb-sub">Obrigatório pelo protocolo (ONA / JCAHO)</div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tentativas de contato (escalada) -->
+    <div class="section">
+      <div class="section-header">
+        <div class="step-badge" style="background: var(--amber-600);">!</div>
+        <h2>Tentativas de Contato (se houve dificuldade)</h2>
+      </div>
+      <div class="section-body">
+        <div class="field-group">
+          <label>Número de tentativas antes de atingir o receptor</label>
+          <div class="tentativas-row" id="tentativasRow">
+            <button type="button" class="tent-btn" onclick="selectTentativas(this, '1')">1 tentativa</button>
+            <button type="button" class="tent-btn" onclick="selectTentativas(this, '2')">2 tentativas</button>
+            <button type="button" class="tent-btn" onclick="selectTentativas(this, '3')">3 tentativas</button>
+            <button type="button" class="tent-btn" onclick="selectTentativas(this, '4+')">4 ou mais</button>
+            <button type="button" class="tent-btn" onclick="selectTentativas(this, 'N/A')">Primeiro contato obteve sucesso</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Observações sobre escalonamento</label>
+          <textarea id="obsEscalonamento" placeholder="Descreva quem foi acionado, em que ordem, e motivos de falha de contato..." style="min-height: 60px;"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- ETAPA 4 — Documentação -->
+    <div class="section">
+      <div class="section-header">
+        <div class="step-badge">4</div>
+        <h2>Registro e Documentação</h2>
+      </div>
+      <div class="section-body">
+        <div class="field-group">
+          <label>Documentação realizada<span class="req">*</span></label>
+          <div class="docs-grid">
+            <label class="doc-item" onclick="toggleCheck(this)">
+              <input type="checkbox" value="Achado descrito no laudo"> Achado descrito no laudo
+            </label>
+            <label class="doc-item" onclick="toggleCheck(this)">
+              <input type="checkbox" value="Laudo marcado como CRÍTICO"> Marcado como CRÍTICO
+            </label>
+            <label class="doc-item" onclick="toggleCheck(this)">
+              <input type="checkbox" value="Grau de urgência incluído"> Grau de urgência incluído
+            </label>
+            <label class="doc-item" onclick="toggleCheck(this)">
+              <input type="checkbox" value="Formulário preenchido"> Formulário preenchido
+            </label>
+            <label class="doc-item" onclick="toggleCheck(this)">
+              <input type="checkbox" value="Registro no sistema eletrônico"> Registro no sistema eletrônico
+            </label>
+            <label class="doc-item" onclick="toggleCheck(this)">
+              <input type="checkbox" value="Registro no PACS"> Registro no PACS
+            </label>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Observações finais</label>
+          <textarea id="obsFinal" placeholder="Informações adicionais relevantes para o registro..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enviar -->
+    <div class="section">
+      <div id="alertSubmit" class="alert-bar alert-red">
+        <span>⚠️</span> <span id="alertMsg">Preencha todos os campos obrigatórios antes de registrar.</span>
+      </div>
+      <div class="submit-section">
+        <button type="button" class="btn-submit" onclick="submitForm()">
+          Registrar Notificação de Resultado Crítico
+        </button>
+        <p style="font-size: 12px; color: var(--gray-200); text-align: center; margin-top: 10px;">
+          Este registro garante rastreabilidade e atende aos requisitos ONA · JCAHO
+        </p>
+      </div>
+    </div>
+
+  </div><!-- /mainForm -->
+
+  <!-- Tela de sucesso -->
+  <div class="success-screen" id="successScreen">
+    <div class="success-icon">✅</div>
+    <h2>Notificação registrada com sucesso</h2>
+    <p>O resultado crítico foi comunicado e documentado conforme o protocolo institucional.</p>
+    <div class="success-info" id="successInfo"></div>
+    <button class="btn-novo" onclick="resetForm()">Registrar nova notificação</button>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  const achadosPorNivel = {
+    1: [
+      'Pneumotórax hipertensivo','Hemorragia intracraniana','Dissecção aguda de aorta',
+      'TEP maciço','Perfuração visceral','Aneurisma roto','Gravidez ectópica rota',
+      'Isquemia intestinal / mesentérica','Mau posicionamento de dispositivo'
+    ],
+    2: [
+      'Abscesso abdominal grave','Pneumonia extensa grave','Trombose venosa profunda (TVP)',
+      'Colecistite aguda','Obstrução de vias biliares','Osteomielite',
+      'Derrame pleural volumoso','Piora clínica importante'
+    ],
+    3: [
+      'Achado que altera conduta clínica','Neoplasia suspeita','Achado incidental relevante',
+      'Piora significativa de quadro','Achado que requer seguimento urgente'
+    ]
+  };
+
+  let nivelSelecionado = null;
+  let tentativasSelecionadas = null;
+
+  function selectNivel(n) {
+    nivelSelecionado = n;
+    [1,2,3].forEach(i => {
+      document.getElementById('card-nivel-'+i).className = 'nivel-card';
+    });
+    document.getElementById('card-nivel-'+n).className = 'nivel-card selected-'+n;
+    document.querySelector(`input[name="nivel"][value="${n}"]`).checked = true;
+
+    const grid = document.getElementById('achadoGrid');
+    grid.innerHTML = '';
+    achadosPorNivel[n].forEach(achado => {
+      const label = document.createElement('label');
+      label.className = 'achado-option';
+      label.innerHTML = `<input type="radio" name="achado" value="${achado}"> ${achado}`;
+      label.onclick = function() { toggleAchado(this); };
+      grid.appendChild(label);
+    });
+    document.getElementById('achados-container').style.display = 'block';
+    updateProgress();
+  }
+
+  function toggleAchado(el) {
+    document.querySelectorAll('.achado-option input[type="radio"]').forEach(inp => {
+      inp.closest('.achado-option').classList.remove('checked');
+    });
+    el.querySelector('input').checked = true;
+    el.classList.add('checked');
+    updateProgress();
+  }
+
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+    el.querySelector('input').checked = el.classList.contains('checked');
+    updateProgress();
+  }
+
+  function toggleReadBack(el) {
+    el.classList.toggle('checked');
+    el.querySelector('input').checked = el.classList.contains('checked');
+  }
+
+  function selectReceptor(el) {
+    document.querySelectorAll('.receptor-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    el.querySelector('input').checked = true;
+  }
+
+  function selectTentativas(el, val) {
+    document.querySelectorAll('.tent-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    tentativasSelecionadas = val;
+  }
+
+  function updateProgress() {
+    const fields = [
+      document.getElementById('dataExame').value,
+      document.getElementById('horaAchado').value,
+      document.getElementById('nomeRadiologista').value,
+      document.getElementById('numExame').value,
+      document.getElementById('nomePaciente').value,
+      document.getElementById('modalidade').value,
+      nivelSelecionado,
+      document.querySelector('input[name="receptor"]:checked'),
+      document.getElementById('nomeReceptor').value,
+      document.getElementById('horaComunicacao').value,
+    ];
+    const filled = fields.filter(f => f && f !== '').length;
+    document.getElementById('progressFill').style.width = Math.round((filled / fields.length) * 100) + '%';
+  }
+
+  document.querySelectorAll('input, select, textarea').forEach(el => {
+    el.addEventListener('input', updateProgress);
+    el.addEventListener('change', updateProgress);
+  });
+
+  function submitForm() {
+    const erros = [];
+    if (!document.getElementById('dataExame').value) erros.push('Data do exame');
+    if (!document.getElementById('horaAchado').value) erros.push('Hora do achado');
+    if (!document.getElementById('nomeRadiologista').value.trim()) erros.push('Nome do radiologista');
+    if (!document.getElementById('numExame').value.trim()) erros.push('Número do exame');
+    if (!document.getElementById('nomePaciente').value.trim()) erros.push('Nome do paciente');
+    if (!document.getElementById('modalidade').value) erros.push('Modalidade');
+    if (!nivelSelecionado) erros.push('Nível de urgência');
+    if (!document.querySelector('input[name="receptor"]:checked')) erros.push('Receptor do resultado');
+    if (!document.getElementById('nomeReceptor').value.trim()) erros.push('Nome do receptor');
+    if (!document.getElementById('horaComunicacao').value) erros.push('Horário da comunicação');
+
+    const alertEl = document.getElementById('alertSubmit');
+    if (erros.length > 0) {
+      document.getElementById('alertMsg').textContent = 'Campos obrigatórios em falta: ' + erros.join(', ') + '.';
+      alertEl.classList.add('show');
+      alertEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    alertEl.classList.remove('show');
+
+    const nivel = nivelSelecionado;
+    const nivelTexto = nivel === 1 ? 'Nível 1 — Emergência (até 30 min)' : nivel === 2 ? 'Nível 2 — Urgente (até 1h)' : 'Nível 3 — Significativo (no laudo)';
+    const achadoSel = document.querySelector('input[name="achado"]:checked');
+    const meios = Array.from(document.querySelectorAll('.achado-option input[type="checkbox"]:checked')).map(i => i.value);
+    const docs = Array.from(document.querySelectorAll('.doc-item input:checked')).map(i => i.value);
+    const readBack = document.getElementById('readBack').checked ? 'Sim' : 'Não';
+    const receptor = document.querySelector('input[name="receptor"]:checked')?.value || '';
+
+    const payload = {
+      "Data do exame": document.getElementById('dataExame').value,
+      "Hora do achado": document.getElementById('horaAchado').value,
+      "Radiologista": document.getElementById('nomeRadiologista').value,
+      "Nº do exame": document.getElementById('numExame').value,
+      "Paciente": document.getElementById('nomePaciente').value,
+      "Modalidade": document.getElementById('modalidade').value,
+      "Região anatômica": document.getElementById('regiao').value,
+      "Unidade": document.getElementById('unidade').value,
+      "Nível de urgência": nivelTexto,
+      "Achado crítico": achadoSel ? achadoSel.value : '—',
+      "Descrição livre": document.getElementById('descricaoAchado').value,
+      "Receptor": receptor,
+      "Nome do receptor": document.getElementById('nomeReceptor').value,
+      "Hora da comunicação": document.getElementById('horaComunicacao').value,
+      "Meio de comunicação": meios.join('; '),
+      "Read back": readBack,
+      "Nº de tentativas": tentativasSelecionadas || '—',
+      "Obs. escalonamento": document.getElementById('obsEscalonamento').value,
+      "Documentação realizada": docs.join('; '),
+      "Observações finais": document.getElementById('obsFinal').value,
+      "Timestamp envio": new Date().toLocaleString('pt-BR')
+    };
+
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxG2v83FsP2T-Afrj4pnfdNzo0DeJY-2I8HoZMPu8NWik50uQiBg9u8WaKdJDzn2vpZ/exec';
+
+    const btnSubmit = document.querySelector('.btn-submit');
+    btnSubmit.textContent = 'Enviando...';
+    btnSubmit.disabled = true;
+
+    fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(() => {
+      document.getElementById('successInfo').innerHTML = `
+        <strong>Radiologista:</strong> ${payload['Radiologista']}<br>
+        <strong>Paciente:</strong> ${payload['Paciente']}<br>
+        <strong>Exame:</strong> ${payload['Nº do exame']} · ${payload['Modalidade']} · ${payload['Região anatômica'] || '—'}<br>
+        <strong>Urgência:</strong> ${payload['Nível de urgência']}<br>
+        <strong>Achado:</strong> ${payload['Achado crítico']}<br>
+        <strong>Comunicado a:</strong> ${payload['Receptor']} — ${payload['Nome do receptor']} às ${payload['Hora da comunicação']}<br>
+        <strong>Read back:</strong> ${payload['Read back']}<br>
+        <strong>Documentação:</strong> ${payload['Documentação realizada'] || 'Não especificada'}<br>
+        <strong>Registrado em:</strong> ${payload['Timestamp envio']}
+      `;
+      document.getElementById('mainForm').style.display = 'none';
+      document.getElementById('successScreen').classList.add('show');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    })
+    .catch(() => {
+      document.getElementById('alertMsg').textContent = 'Erro ao enviar para a planilha. Verifique sua conexão e tente novamente.';
+      alertEl.classList.add('show');
+      btnSubmit.textContent = 'Registrar Notificação de Resultado Crítico';
+      btnSubmit.disabled = false;
+    });
+  }
+
+  function resetForm() {
+    document.querySelectorAll('input[type="text"], input[type="time"], input[type="date"], select, textarea')
+      .forEach(el => { el.value = ''; });
+    document.querySelectorAll('input[type="radio"], input[type="checkbox"]')
+      .forEach(el => { el.checked = false; });
+    document.querySelectorAll('.nivel-card').forEach(c => c.className = 'nivel-card');
+    document.querySelectorAll('.achado-option, .doc-item').forEach(c => c.classList.remove('checked'));
+    document.querySelectorAll('.receptor-card').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.tent-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.readback-box').classList.remove('checked');
+    document.getElementById('achados-container').style.display = 'none';
+    document.getElementById('alertSubmit').classList.remove('show');
+    document.getElementById('progressFill').style.width = '0%';
+    nivelSelecionado = null;
+    tentativasSelecionadas = null;
+    document.getElementById('mainForm').style.display = 'block';
+    document.getElementById('successScreen').classList.remove('show');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Auto-preencher data e hora atual
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('dataExame').value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  document.getElementById('horaAchado').value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+</script>
+</body>
+</html>
